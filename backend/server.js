@@ -12,11 +12,11 @@ import { fileURLToPath } from "url";
 import { createServer } from "http";
 import { Server } from "socket.io";
 
-dotenv.config();
-
 // Get __dirname in ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.join(__dirname, ".env") });
 
 const app = express();
 const httpServer = createServer(app);
@@ -44,20 +44,42 @@ app.use('/uploads', (req, res, next) => {
   next();
 }, express.static('uploads'));
 
-// Database connection
-const db = mysql.createConnection({
-  host: process.env.DB_HOST || "localhost",
+// Database connection pool
+const dbHost = process.env.DB_HOST || "localhost";
+const dbPort = Number(process.env.DB_PORT) || 3306;
+const dbSslEnv = process.env.DB_SSL?.trim().toLowerCase();
+const useSsl =
+  dbSslEnv === "true" ||
+  (dbSslEnv !== "false" && (dbHost.includes("tidbcloud.com") || dbPort === 4000));
+
+const dbConfig = {
+  host: dbHost,
+  port: dbPort,
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "harini2005",
-  database: process.env.DB_NAME || "seafood"
-});
+  database: process.env.DB_NAME || "seafood",
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+};
 
-db.connect((err) => {
+if (useSsl) {
+  dbConfig.ssl = {
+    minVersion: "TLSv1.2",
+    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === "true",
+    ...(process.env.DB_CA_CERT ? { ca: process.env.DB_CA_CERT } : {})
+  };
+}
+
+const db = mysql.createPool(dbConfig);
+
+db.getConnection((err, connection) => {
   if (err) {
     console.log("❌ DB Error:", err);
     process.exit(1);
   } else {
     console.log("✅ Database Connected");
+    connection.release();
   }
 });
 
@@ -1226,13 +1248,20 @@ app.post("/api/orders/seafood/multi", (req, res) => {
 
     const orderId = `SEA-${Date.now().toString().slice(-8)}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
 
-    db.beginTransaction((err) => {
-      if (err) {
-        console.error("❌ Transaction error:", err);
-        return res.status(500).json({ success: false, message: "Transaction error" });
+    db.getConnection((connErr, conn) => {
+      if (connErr) {
+        console.error("❌ DB connection error:", connErr);
+        return res.status(500).json({ success: false, message: "Database connection error" });
       }
 
-      const orderSql = `
+      conn.beginTransaction((err) => {
+        if (err) {
+          conn.release();
+          console.error("❌ Transaction error:", err);
+          return res.status(500).json({ success: false, message: "Transaction error" });
+        }
+
+        const orderSql = `
         INSERT INTO orders 
         (order_id, wholesaler_id, supplier_id, subtotal, gst_amount, total_amount, 
          delivery_address, storage_requirements, payment_mode, payment_status, 
@@ -1240,80 +1269,83 @@ app.post("/api/orders/seafood/multi", (req, res) => {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
-      const orderValues = [
-        orderId,
-        wholesaler_id,
-        supplier_id,
-        subtotal,
-        gst_amount,
-        total_amount,
-        delivery_address,
-        storage_requirements,
-        payment_mode,
-        payment_status,
-        preferred_delivery_date || null,
-        notes || ''
-      ];
+        const orderValues = [
+          orderId,
+          wholesaler_id,
+          supplier_id,
+          subtotal,
+          gst_amount,
+          total_amount,
+          delivery_address,
+          storage_requirements,
+          payment_mode,
+          payment_status,
+          preferred_delivery_date || null,
+          notes || ''
+        ];
 
-      db.query(orderSql, orderValues, (err, orderResult) => {
-        if (err) {
-          console.error("❌ Order creation error:", err);
-          return db.rollback(() => {
-            res.status(500).json({ success: false, message: "Failed to create order" });
-          });
-        }
+        conn.query(orderSql, orderValues, (err, orderResult) => {
+          if (err) {
+            console.error("❌ Order creation error:", err);
+            return conn.rollback(() => {
+              conn.release();
+              res.status(500).json({ success: false, message: "Failed to create order" });
+            });
+          }
 
-        const orderInsertId = orderResult.insertId;
+          const orderInsertId = orderResult.insertId;
 
-        const itemPromises = items.map((item) => {
-          return new Promise((resolve, reject) => {
-            const itemSql = `
+          const itemPromises = items.map((item) => {
+            return new Promise((resolve, reject) => {
+              const itemSql = `
               INSERT INTO order_items 
               (order_id, product_id, seafood_type, quantity_kg, unit_price, gst_percentage, quality_status)
               VALUES (?, ?, ?, ?, ?, ?, ?)
             `;
 
-            const itemValues = [
-              orderInsertId,
-              item.product_id,
-              item.seafood_type,
-              item.quantity_kg,
-              item.unit_price,
-              item.gst_percentage || 18.00,
-              item.quality_status || 'Fresh'
-            ];
+              const itemValues = [
+                orderInsertId,
+                item.product_id,
+                item.seafood_type,
+                item.quantity_kg,
+                item.unit_price,
+                item.gst_percentage || 18.00,
+                item.quality_status || 'Fresh'
+              ];
 
-            db.query(itemSql, itemValues, (err, itemResult) => {
-              if (err) {
-                reject(err);
-              } else {
-                const updateStockSql = `
+              conn.query(itemSql, itemValues, (err, itemResult) => {
+                if (err) {
+                  reject(err);
+                } else {
+                  const updateStockSql = `
                   UPDATE inventory 
                   SET quantity = quantity - ? 
                   WHERE id = ? AND quantity >= ?
                 `;
 
-                db.query(updateStockSql, [item.quantity_kg, item.product_id, item.quantity_kg], (updateErr) => {
-                  if (updateErr) {
-                    reject(updateErr);
-                  } else {
-                    resolve(itemResult);
-                  }
-                });
-              }
+                  conn.query(updateStockSql, [item.quantity_kg, item.product_id, item.quantity_kg], (updateErr) => {
+                    if (updateErr) {
+                      reject(updateErr);
+                    } else {
+                      resolve(itemResult);
+                    }
+                  });
+                }
+              });
             });
           });
-        });
 
-        Promise.all(itemPromises)
-          .then(() => {
-            db.commit((commitErr) => {
-              if (commitErr) {
-                console.error("❌ Commit error:", commitErr);
-                return db.rollback(() => {
-                  res.status(500).json({ success: false, message: "Transaction failed" });
-                });
-              }
+          Promise.all(itemPromises)
+            .then(() => {
+              conn.commit((commitErr) => {
+                if (commitErr) {
+                  console.error("❌ Commit error:", commitErr);
+                  return conn.rollback(() => {
+                    conn.release();
+                    res.status(500).json({ success: false, message: "Transaction failed" });
+                  });
+                }
+                conn.release();
 
               const getOrderSql = `SELECT o.* FROM orders o WHERE o.id = ?`;
 
@@ -1419,7 +1451,8 @@ app.post("/api/orders/seafood/multi", (req, res) => {
           })
           .catch((error) => {
             console.error("❌ Order items error:", error);
-            db.rollback(() => {
+            conn.rollback(() => {
+              conn.release();
               res.status(500).json({ 
                 success: false, 
                 message: "Failed to process order items" 
@@ -1427,6 +1460,7 @@ app.post("/api/orders/seafood/multi", (req, res) => {
             });
           });
       });
+    });
     });
   } catch (error) {
     console.error("❌ Order creation error:", error);
@@ -2207,14 +2241,21 @@ app.post("/api/orders/distributor/multi", (req, res) => {
 
     const orderId = `DIST-${Date.now().toString().slice(-8)}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
 
-    db.beginTransaction((err) => {
-      if (err) {
-        console.error("❌ Transaction error:", err);
-        return res.status(500).json({ success: false, message: "Transaction error" });
+    db.getConnection((connErr, conn) => {
+      if (connErr) {
+        console.error("❌ DB connection error:", connErr);
+        return res.status(500).json({ success: false, message: "Database connection error" });
       }
 
-      // For distributor orders, supplier_id is NULL and distributor_id is set
-      const orderSql = `
+      conn.beginTransaction((err) => {
+        if (err) {
+          conn.release();
+          console.error("❌ Transaction error:", err);
+          return res.status(500).json({ success: false, message: "Transaction error" });
+        }
+
+        // For distributor orders, supplier_id is NULL and distributor_id is set
+        const orderSql = `
         INSERT INTO orders 
         (order_id, wholesaler_id, supplier_id, distributor_id, subtotal, gst_amount, total_amount, 
          delivery_address, storage_requirements, payment_mode, payment_status, order_status,
@@ -2222,124 +2263,129 @@ app.post("/api/orders/distributor/multi", (req, res) => {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, NOW())
       `;
 
-      const orderValues = [
-        orderId,
-        wholesaler_id,
-        null, // supplier_id is NULL for distributor orders
-        distributor_id, // Now using the new distributor_id column
-        subtotal,
-        gst_amount,
-        total_amount,
-        delivery_address,
-        storage_requirements,
-        payment_mode,
-        payment_status,
-        preferred_delivery_date || null,
-        notes || '' // No need to store distributor_id in notes anymore
-      ];
+        const orderValues = [
+          orderId,
+          wholesaler_id,
+          null, // supplier_id is NULL for distributor orders
+          distributor_id, // Now using the new distributor_id column
+          subtotal,
+          gst_amount,
+          total_amount,
+          delivery_address,
+          storage_requirements,
+          payment_mode,
+          payment_status,
+          preferred_delivery_date || null,
+          notes || '' // No need to store distributor_id in notes anymore
+        ];
 
-      console.log("📝 Insert SQL:", orderSql);
-      console.log("📝 Insert Values:", orderValues);
+        console.log("📝 Insert SQL:", orderSql);
+        console.log("📝 Insert Values:", orderValues);
 
-      db.query(orderSql, orderValues, (err, orderResult) => {
-        if (err) {
-          console.error("❌ Order creation error:", err);
-          return db.rollback(() => {
-            res.status(500).json({ 
-              success: false, 
-              message: "Failed to create order",
-              error: err.message
+        conn.query(orderSql, orderValues, (err, orderResult) => {
+          if (err) {
+            console.error("❌ Order creation error:", err);
+            return conn.rollback(() => {
+              conn.release();
+              res.status(500).json({ 
+                success: false, 
+                message: "Failed to create order",
+                error: err.message
+              });
             });
-          });
-        }
+          }
 
-        const orderInsertId = orderResult.insertId;
+          const orderInsertId = orderResult.insertId;
 
-        const itemPromises = items.map((item) => {
-          return new Promise((resolve, reject) => {
-            const itemSql = `
+          const itemPromises = items.map((item) => {
+            return new Promise((resolve, reject) => {
+              const itemSql = `
               INSERT INTO order_items 
               (order_id, product_id, seafood_type, quantity_kg, unit_price, gst_percentage, quality_status)
               VALUES (?, ?, ?, ?, ?, ?, ?)
             `;
 
-            const itemValues = [
-              orderInsertId,
-              item.product_id,
-              item.seafood_type,
-              item.quantity_kg,
-              item.unit_price,
-              item.gst_percentage || 18.00,
-              item.quality_status || 'Fresh'
-            ];
+              const itemValues = [
+                orderInsertId,
+                item.product_id,
+                item.seafood_type,
+                item.quantity_kg,
+                item.unit_price,
+                item.gst_percentage || 18.00,
+                item.quality_status || 'Fresh'
+              ];
 
-            db.query(itemSql, itemValues, (err, itemResult) => {
-              if (err) {
-                reject(err);
-              } else {
-                // Update wholesaler's inventory stock
-                const updateStockSql = `
+              conn.query(itemSql, itemValues, (err, itemResult) => {
+                if (err) {
+                  reject(err);
+                } else {
+                  // Update wholesaler's inventory stock
+                  const updateStockSql = `
                   UPDATE inventory 
                   SET quantity = quantity - ? 
                   WHERE id = ? AND quantity >= ?
                 `;
 
-                db.query(updateStockSql, [item.quantity_kg, item.product_id, item.quantity_kg], (updateErr) => {
-                  if (updateErr) {
-                    reject(updateErr);
-                  } else {
-                    resolve(itemResult);
-                  }
-                });
-              }
-            });
-          });
-        });
-
-        Promise.all(itemPromises)
-          .then(() => {
-            db.commit((commitErr) => {
-              if (commitErr) {
-                console.error("❌ Commit error:", commitErr);
-                return db.rollback(() => {
-                  res.status(500).json({ success: false, message: "Transaction failed" });
-                });
-              }
-
-              console.log(`✅ Distributor order ${orderId} created successfully`);
-
-              // Notify wholesaler via socket
-              if (req.io) {
-                req.io.to(`wholesaler-${wholesaler_id}`).emit('new_distributor_order', {
-                  order_id: orderId,
-                  distributor_id: distributor_id,
-                  wholesaler_id: wholesaler_id,
-                  total_amount: total_amount,
-                  items_count: items.length,
-                  message: `New order from distributor`,
-                  timestamp: new Date().toISOString()
-                });
-              }
-
-              res.json({
-                success: true,
-                message: "Order placed successfully",
-                order: {
-                  order_id: orderId,
-                  id: orderInsertId
+                  conn.query(updateStockSql, [item.quantity_kg, item.product_id, item.quantity_kg], (updateErr) => {
+                    if (updateErr) {
+                      reject(updateErr);
+                    } else {
+                      resolve(itemResult);
+                    }
+                  });
                 }
               });
             });
-          })
-          .catch((error) => {
-            console.error("❌ Order items error:", error);
-            db.rollback(() => {
-              res.status(500).json({ 
-                success: false, 
-                message: "Failed to process order items" 
+          });
+
+          Promise.all(itemPromises)
+            .then(() => {
+              conn.commit((commitErr) => {
+                if (commitErr) {
+                  console.error("❌ Commit error:", commitErr);
+                  return conn.rollback(() => {
+                    conn.release();
+                    res.status(500).json({ success: false, message: "Transaction failed" });
+                  });
+                }
+                conn.release();
+
+                console.log(`✅ Distributor order ${orderId} created successfully`);
+
+                // Notify wholesaler via socket
+                if (req.io) {
+                  req.io.to(`wholesaler-${wholesaler_id}`).emit('new_distributor_order', {
+                    order_id: orderId,
+                    distributor_id: distributor_id,
+                    wholesaler_id: wholesaler_id,
+                    total_amount: total_amount,
+                    items_count: items.length,
+                    message: `New order from distributor`,
+                    timestamp: new Date().toISOString()
+                  });
+                }
+
+                res.json({
+                  success: true,
+                  message: "Order placed successfully",
+                  order: {
+                    order_id: orderId,
+                    id: orderInsertId
+                  }
+                });
+              });
+            })
+            .catch((error) => {
+              console.error("❌ Order items error:", error);
+              conn.rollback(() => {
+                conn.release();
+                res.status(500).json({ 
+                  success: false, 
+                  message: "Failed to process order items" 
+                });
               });
             });
-          });
+        });
       });
     });
   } catch (error) {

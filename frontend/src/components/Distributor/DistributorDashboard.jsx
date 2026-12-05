@@ -32,10 +32,7 @@ import {
 
 // Import io from socket.io-client
 import io from 'socket.io-client';
-
-// API Base URL - Define at the top
-const API_BASE_URL = 'http://localhost:5000/api';
-const SOCKET_URL = 'http://localhost:5000';
+import { API_BASE_URL, SOCKET_URL } from '../../config/api';
 
 // Create socket instance
 let socket;

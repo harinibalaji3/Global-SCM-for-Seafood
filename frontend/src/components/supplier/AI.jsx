@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import io from 'socket.io-client';
+import { API_BASE_URL, SOCKET_URL } from '../../config/api';
 import {
   TrendingUp,
   BarChart,
@@ -48,8 +49,6 @@ import {
   Wind
 } from "lucide-react";
 
-const API_BASE_URL = 'http://localhost:5000/api';
-const SOCKET_URL = 'http://localhost:5000';
 
 // =================== UTILITY FUNCTIONS ===================
 const getUserData = () => {

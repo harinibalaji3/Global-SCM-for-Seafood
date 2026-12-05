@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL, SOCKET_URL } from '../../config/api';
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -33,8 +34,6 @@ import {
 // Import io from socket.io-client
 import io from 'socket.io-client';
 
-// Create socket instance
-const SOCKET_URL = 'http://localhost:5000';
 let socket;
 
 // Initialize socket
@@ -444,7 +443,6 @@ const ProfileDropdown = ({ userData, onLogout }) => {
       };
 
       const storedUser = getUserDataFromStorage();
-      const API_BASE_URL = 'http://localhost:5000/api';
       
       if (storedUser?.id) {
         // Prepare data based on what's being updated
@@ -776,9 +774,6 @@ const SupplierDashboard = () => {
   const [socketConnected, setSocketConnected] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [currentToast, setCurrentToast] = useState(null);
-
-  // API Base URL
-  const API_BASE_URL = 'http://localhost:5000/api';
 
   // KPI Data with updated colors for white theme
   const kpiData = {

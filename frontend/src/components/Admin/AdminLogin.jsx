@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Fish, LogIn, Shield, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
+import { API_BASE_URL } from '../../config/api';
 import bg from "../../assets/bg.png";
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ const AdminLogin = () => {
 
     try {
       // Try server-side validation first
-      const response = await axios.post('http://localhost:5000/api/admin/login', credentials);
+      const response = await axios.post(`${API_BASE_URL}/admin/login`, credentials);
       
       if (response.data.success) {
         localStorage.setItem('adminToken', response.data.token || 'admin-authenticated');

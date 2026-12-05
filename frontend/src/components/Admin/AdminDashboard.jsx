@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL } from '../../config/api';
 import {
   LayoutDashboard,
   Users,
@@ -86,10 +87,10 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       // Fetch all users from database (since your endpoints don't exist, we'll fetch from the main users table)
-      const usersRes = await axios.get('http://localhost:5000/api/admin/users');
+      const usersRes = await axios.get(`${API_BASE_URL}/admin/users`);
       
       // Also fetch inventory
-      const inventoryRes = await axios.get('http://localhost:5000/api/admin/inventory/all');
+      const inventoryRes = await axios.get(`${API_BASE_URL}/admin/inventory/all`);
       
       // If admin endpoints don't exist, we need to create them or fetch differently
       // For now, let's fetch from existing endpoints
@@ -105,7 +106,7 @@ const AdminDashboard = () => {
       console.error('Error fetching data:', error);
       // Try fallback method - fetch from users table directly
       try {
-        const fallbackRes = await axios.get('http://localhost:5000/api/admin/users-fallback');
+        const fallbackRes = await axios.get(`${API_BASE_URL}/admin/users-fallback`);
         if (fallbackRes.data.success) {
           setUsers(fallbackRes.data.users);
           setInventory(fallbackRes.data.inventory || []);

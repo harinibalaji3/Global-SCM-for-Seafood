@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config/api";
 import bg from "../assets/bg.png"
 import logo from "../assets/logo.png";
 import { useNavigate } from "react-router-dom";
@@ -303,7 +304,7 @@ const LandingPage = () => {
     }
 
     try {
-      const response = await axios.post("http://localhost:5000/api/register", {
+      const response = await axios.post(`${API_BASE_URL}/register`, {
         fullName,
         email,
         phoneNumber,
@@ -335,7 +336,7 @@ const LandingPage = () => {
   const password = formData.get("password");
 
   try {
-    const response = await axios.post("http://localhost:5000/api/login", { email, password });
+    const response = await axios.post(`${API_BASE_URL}/login`, { email, password });
     
     if (response.data.success) {
      const userData = response.data.user; 
@@ -377,7 +378,7 @@ const LandingPage = () => {
 
   try {
     const response = await axios.post(
-      "http://localhost:5000/api/verify-company",
+      `${API_BASE_URL}/verify-company`,
       formData,
       { headers: { "Content-Type": "multipart/form-data" } }
     );
@@ -415,7 +416,7 @@ const LandingPage = () => {
   const otp = formData.get("otp");
 
   try {
-    const response = await axios.post("http://localhost:5000/api/verify-otp", { email, otp });
+    const response = await axios.post(`${API_BASE_URL}/verify-otp`, { email, otp });
 
     if (response.data.success) {
       showAlert("✅ Verification Successful! Redirecting to dashboard...", "success");

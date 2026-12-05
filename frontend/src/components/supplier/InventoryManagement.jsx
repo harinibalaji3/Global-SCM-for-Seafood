@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL, BACKEND_URL, UPLOADS_URL } from '../../config/api';
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -69,8 +70,7 @@ const getImageUrl = (imagePath) => {
   // Clean up the filename (remove any URL encoding or query params)
   const cleanFilename = decodeURIComponent(filename.split('?')[0]);
   
-  // Use port 5000 for your backend
-  return `http://localhost:5000/uploads/${cleanFilename}`;
+  return `${UPLOADS_URL}/${cleanFilename}`;
 };
 
 // Add this validation function
@@ -182,7 +182,7 @@ const InventoryManagement = () => {
   const fetchInventory = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`http://localhost:5000/api/inventory/list/${userId}`);
+      const response = await axios.get(`${API_BASE_URL}/inventory/list/${userId}`);
       
       if (response.data.success) {
         const inventoryData = response.data.data || response.data.inventory || [];
@@ -342,7 +342,7 @@ const InventoryManagement = () => {
         formData.append('image', newItem.imageFile);
       }
 
-      const response = await axios.post('http://localhost:5000/api/inventory/add', formData, {
+      const response = await axios.post(`${API_BASE_URL}/inventory/add`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
@@ -432,7 +432,7 @@ const InventoryManagement = () => {
         // Base64 image from editing (when user edits existing image)
         formData.append('imageBase64', editingItem.image);
         console.log('📸 Added base64 image string');
-      } else if (editingItem.image && !editingItem.image.includes('localhost:5000')) {
+      } else if (editingItem.image && !editingItem.image.includes(BACKEND_URL) && !editingItem.image.includes('localhost:5000')) {
         // Existing image path from database
         formData.append('image', editingItem.image);
         console.log('📁 Added existing image path:', editingItem.image);
@@ -449,7 +449,7 @@ const InventoryManagement = () => {
 
       console.log('🚀 Sending PUT request...');
       const response = await axios.put(
-        `http://localhost:5000/api/inventory/update/${editingItem.id}`, 
+        `${API_BASE_URL}/inventory/update/${editingItem.id}`, 
         formData, 
         {
           headers: {
@@ -489,7 +489,7 @@ const InventoryManagement = () => {
   const deleteInventoryItem = async (itemId) => {
     if (window.confirm('Are you sure you want to delete this inventory item?')) {
       try {
-        const response = await axios.delete(`http://localhost:5000/api/inventory/delete/${itemId}`);
+        const response = await axios.delete(`${API_BASE_URL}/inventory/delete/${itemId}`);
         if (response.data.success) {
           fetchInventory();
           alert('Inventory item deleted successfully!');

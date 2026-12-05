@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { io } from "socket.io-client"; 
+import { io } from "socket.io-client";
+import { API_BASE_URL, SOCKET_URL, UPLOADS_URL } from "../../config/api";
 import { 
   LayoutDashboard, 
   Package, 
@@ -41,7 +42,6 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import logo from '../../assets/logo.png';
 
-const SOCKET_URL = 'http://localhost:5000';
 
 // ==================== Socket.IO Manager ====================
 class SocketManager {
@@ -311,13 +311,12 @@ const getImageUrl = (imagePath) => {
   const cleanFilename = decodeURIComponent(filename.split('?')[0]);
   
   // Construct the URL
-  const imageUrl = `http://localhost:5000/uploads/${cleanFilename}`;
+  const imageUrl = `${UPLOADS_URL}/${cleanFilename}`;
   console.log('🔗 Constructed URL:', imageUrl);
   
   return imageUrl;
 };
 
-const API_BASE_URL = 'http://localhost:5000/api';
 
 // ProfileDropdown Component
 const ProfileDropdown = ({ userData, onLogout }) => {

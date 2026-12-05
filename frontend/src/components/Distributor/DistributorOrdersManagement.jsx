@@ -40,9 +40,7 @@ import {
   ShoppingBag 
 } from "lucide-react";
 import io from 'socket.io-client';
-
-const SOCKET_URL = 'http://localhost:5000';
-const API_BASE_URL = 'http://localhost:5000/api';
+import { API_BASE_URL, SOCKET_URL } from '../../config/api';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
 
