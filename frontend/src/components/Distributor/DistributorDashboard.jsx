@@ -27,7 +27,8 @@ import {
   X,
   Check,
   Eye,
-  ShoppingBag
+  ShoppingBag,
+  Menu
 } from "lucide-react";
 
 // Import io from socket.io-client
@@ -158,7 +159,7 @@ const NotificationToast = ({ notification, onClose, onView }) => {
 
   return (
     <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-right fade-in duration-300">
-      <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-4 w-80 transform transition-all duration-300 hover:scale-[1.02]">
+      <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-4 w-80 max-w-[calc(100vw-2rem)] transform transition-all duration-300 hover:scale-[1.02]">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-200">
             {getIcon(notification.type)}
@@ -343,7 +344,7 @@ const NotificationsDropdown = ({ notifications, onClear, onMarkAsRead, onViewOrd
             onClick={() => setIsOpen(false)}
           />
           
-          <div className="absolute right-0 mt-2 w-96 bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+          <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             <div className="p-4 border-b border-gray-300 flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <h3 className="font-semibold text-gray-900">Notifications</h3>
@@ -638,7 +639,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
           />
           
           {/* Dropdown Content */}
-          <div className="absolute right-0 top-12 w-80 bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             {/* Header */}
             <div className="p-4 border-b border-gray-200">
               <div className="flex items-center justify-between">
@@ -831,6 +832,7 @@ const DistributorDashboard = () => {
   const [socketConnected, setSocketConnected] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [currentToast, setCurrentToast] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // KPI Data with updated colors for white theme
   const kpiData = {
@@ -1281,11 +1283,22 @@ const DistributorDashboard = () => {
   };
 
   return (
-    <div className="flex h-screen bg-white">
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Enhanced Sidebar with Navy Blue Cards */}
-      <div className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
+      <div
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         {/* Header */}
-        <div className="p-6 border-b border-gray-200">
+        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="p-3 bg-blue-900 rounded-lg">
               <Fish className="w-6 h-6 text-white" />
@@ -1295,6 +1308,13 @@ const DistributorDashboard = () => {
               <p className="text-xs text-blue-700">Distributor</p>
             </div>
           </div>
+          <button
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
         
         {/* Navigation Items */}
@@ -1305,7 +1325,10 @@ const DistributorDashboard = () => {
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleNavigation(item.path)}
+                  onClick={() => {
+                    handleNavigation(item.path);
+                    setMobileMenuOpen(false);
+                  }}
                   className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg mb-1 ${
                     activeModule === item.id
                       ? 'bg-blue-900 text-white shadow-md'
@@ -1337,15 +1360,24 @@ const DistributorDashboard = () => {
       </div>
 
       {/* Main Content with White Background */}
-      <div className="flex-1 overflow-auto">
-        <header className="bg-white border-b border-gray-200 shadow-sm">
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-800">Distributor Dashboard</h2>
-                <p className="text-sm text-gray-600 mt-1">Real-time overview of your seafood operations</p>
+      <div className="flex-1 min-w-0 overflow-auto">
+        <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
+          <div className="px-4 sm:px-6 py-3 sm:py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200"
+                  aria-label="Open menu"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Distributor Dashboard</h2>
+                  <p className="text-xs sm:text-sm text-gray-600 mt-0.5">Real-time overview of your seafood operations</p>
+                </div>
               </div>
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2 sm:space-x-4">
                
                 
                 {/* Notifications Dropdown */}
@@ -1356,7 +1388,7 @@ const DistributorDashboard = () => {
                   onViewOrder={handleViewOrder}
                 />
                 
-                <div className="text-right">
+                <div className="text-right hidden sm:block">
                   <p className="font-semibold text-gray-800">{userData.name}</p>
                   <p className="text-xs text-gray-600">Distributor</p>
                 </div>
@@ -1367,7 +1399,7 @@ const DistributorDashboard = () => {
         </header>
         
         {/* Dashboard Content */}
-        <div className="p-6 space-y-6 bg-gray-50 min-h-full">
+        <div className="p-4 sm:p-6 space-y-6 bg-gray-50 min-h-full">
           {/* ROW 1: KPI Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {Object.entries(kpiData).map(([key, data]) => {
@@ -1527,8 +1559,8 @@ const DistributorDashboard = () => {
                   </div>
                 </div>
               ) : (
-                <div className="p-6">
-                  <div className="grid grid-cols-3 gap-4">
+                <div className="p-4 sm:p-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
                       <div className="flex items-center justify-between">
                         <div>

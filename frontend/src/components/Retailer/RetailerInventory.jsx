@@ -29,7 +29,8 @@ import {
   RefreshCw,
   Upload,
   Image as ImageIcon,
-  FileText
+  FileText,
+  Menu
 } from "lucide-react";
 
 // Update your getImageUrl function to reduce logging
@@ -109,6 +110,7 @@ const RetailerInventoryManagement = () => {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [filters, setFilters] = useState({
@@ -642,10 +644,21 @@ const handleEditClick = (item) => {
   });
 
   return (
-    <div className="flex h-screen bg-white">
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <div className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
-       <div className="p-6 border-b border-gray-200">
+      <div
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+       <div className="p-6 border-b border-gray-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="p-3 bg-blue-900 rounded-lg">
               <Fish className="w-6 h-6 text-white" />
@@ -655,15 +668,25 @@ const handleEditClick = (item) => {
               <p className="text-xs text-blue-700">Retailer</p>
             </div>
           </div>
+          <button
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
         
-        <nav className="mt-6 px-3 flex-1">
+        <nav className="mt-6 px-3 flex-1 overflow-y-auto">
           {sidebarItems.map((item) => {
             const IconComponent = item.icon;
             return (
               <button
                 key={item.id}
-                onClick={() => handleNavigation(item.path)}
+                onClick={() => {
+                  handleNavigation(item.path);
+                  setMobileMenuOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg mb-1 ${
                   activeModule === item.id
                     ? 'bg-blue-900 text-white shadow-md'
@@ -693,27 +716,36 @@ const handleEditClick = (item) => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto">
-        <header className="bg-white border-b border-gray-200 shadow-sm">
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-800">Retailer Inventory Management</h2>
-                <p className="text-sm text-gray-600 mt-1">Manage retail seafood inventory and monitor quality metrics</p>
+      <div className="flex-1 min-w-0 overflow-auto">
+        <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
+          <div className="px-4 sm:px-6 py-3 sm:py-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200"
+                  aria-label="Open menu"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Retailer Inventory Management</h2>
+                  <p className="text-xs sm:text-sm text-gray-600 mt-0.5">Manage retail seafood inventory and monitor quality metrics</p>
+                </div>
               </div>
             </div>
           </div>
           
-          <div className="px-6 pb-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-              <div className="relative">
+          <div className="px-4 sm:px-6 pb-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 sm:gap-4">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 w-full lg:w-auto">
+              <div className="relative flex-1 sm:flex-initial">
                 <Search className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-600" />
                 <input
                   type="text"
                   placeholder="Search inventory..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white w-full lg:w-64 text-gray-800 placeholder-gray-500"
+                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white w-full sm:w-64 text-gray-800 placeholder-gray-500"
                 />
               </div>
 
@@ -727,7 +759,7 @@ const handleEditClick = (item) => {
                 ))}
               </select>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button 
                   onClick={() => setShowAddModal(true)}
                   className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg"
@@ -1081,7 +1113,7 @@ const handleEditClick = (item) => {
         {/* Add Inventory Modal */}
         {showAddModal && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="bg-white shadow-2xl rounded-2xl max-w-5xl w-full p-6 border border-gray-200">
+            <div className="bg-white shadow-2xl rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 border border-gray-200">
               <h3 className="text-lg font-bold text-[#012A4A] mb-6">Add New Retail Stock</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -1343,7 +1375,7 @@ const handleEditClick = (item) => {
         {/* Filter Modal */}
         {showFilterModal && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="bg-white shadow-2xl rounded-2xl max-w-md w-full p-6 border border-gray-200">
+            <div className="bg-white shadow-2xl rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 border border-gray-200">
               <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                 <Filter className="w-5 h-5" />
                 Advanced Filters

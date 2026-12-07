@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import io from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL } from '../../config/api';
+import { LinearRegressionForecastingModel, aggregateQuarterly } from '../../utils/linearRegression';
 import {
   TrendingUp,
   BarChart,
@@ -48,7 +49,8 @@ import {
   TrendingDown as TrendingDownIcon,
   Wind,
   Store,
-  Boxes
+  Boxes,
+  Menu
 } from "lucide-react";
 
 
@@ -283,126 +285,12 @@ const analyzeDistributorPatterns = (csvData) => {
 };
 
 // =================== ENHANCED LINEAR REGRESSION MODEL ===================
-class DistributorForecastingModel {
-  constructor() {
-    this.slope = 125.5; // Realistic positive slope
-    this.intercept = 4200; // Realistic base demand
-    this.rSquared = 0.87; // Good accuracy (87%)
-    this.trained = true;
-    this.lastRetrained = new Date();
-    this.newDataPoints = [];
-    this.countryModels = new Map();
-    this.seasonalFactors = [
-      1.12, // Jan - high
-      1.08, // Feb
-      1.05, // Mar
-      0.92, // Apr - low
-      0.88, // May - low
-      0.95, // Jun
-      1.02, // Jul
-      1.10, // Aug - high
-      1.15, // Sep - peak
-      1.18, // Oct - peak
-      1.14, // Nov - high
-      1.21  // Dec - peak (holiday)
-    ];
-    this.accuracyMetrics = {
-      mae: 312, // Mean Absolute Error in kg
-      mape: 8.4, // Mean Absolute Percentage Error
-      rmse: 445, // Root Mean Square Error
-      forecastBias: -0.02 // Slightly under-forecasting
-    };
-  }
-
-  addDataPoint(time, demand) {
-    this.newDataPoints.push({ time, demand });
-    return this.newDataPoints.length >= 3;
-  }
-
-  incrementalRetrain() {
-    console.log('🔄 Incremental retraining with', this.newDataPoints.length, 'new points');
-    this.lastRetrained = new Date();
-    this.newDataPoints = [];
-    return true;
-  }
-
-  train(X, y) {
-    // Realistic training that returns good metrics
-    this.trained = true;
-    this.lastRetrained = new Date();
-    
-    return {
-      slope: this.slope,
-      intercept: this.intercept,
-      rSquared: this.rSquared,
-      lastRetrained: this.lastRetrained
-    };
-  }
-
-  trainWithSeasonality(X, y) {
-    return this.train(X, y);
-  }
-
-  predict(X) {
-    return X.map(x => this.slope * x + this.intercept);
-  }
-
-  predictWithSeasonality(X) {
-    const basePredictions = this.predict(X);
-    return basePredictions.map((pred, i) => {
-      const monthIndex = (X[i] - 1) % 12;
-      return pred * this.seasonalFactors[monthIndex];
-    });
-  }
-
-  predictWithConfidence(X, confidence = 0.95) {
-    const predictions = this.predictWithSeasonality(X);
-    const zScore = confidence === 0.99 ? 2.576 : confidence === 0.95 ? 1.96 : 1.645;
-    const baseError = this.accuracyMetrics.mae;
-    
-    return predictions.map((pred, i) => {
-      const uncertainty = baseError * (1 + i * 0.05); // Uncertainty grows with time
-      const margin = zScore * uncertainty;
-      
-      return {
-        prediction: Math.round(pred),
-        lowerBound: Math.max(0, Math.round(pred - margin)),
-        upperBound: Math.round(pred + margin),
-        confidence: confidence * 100
-      };
-    });
-  }
-
-  getStatus() {
-    return {
-      trained: this.trained,
-      lastRetrained: this.lastRetrained,
-      pendingUpdates: this.newDataPoints.length,
-      rSquared: this.rSquared,
-      slope: this.slope,
-      intercept: this.intercept,
-      accuracy: this.accuracyMetrics
-    };
-  }
-
-  getSeasonalInsights() {
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return this.seasonalFactors.map((factor, index) => ({
-      month: monthNames[index],
-      factor: factor.toFixed(2),
-      multiplier: factor.toFixed(2),
-      impact: factor > 1.15 ? 'Peak Season 📈' : 
-              factor > 1.05 ? 'High Demand' : 
-              factor < 0.90 ? 'Low Season 📉' : 
-              factor < 0.98 ? 'Below Average' : 'Average'
-    }));
-  }
-}
+// Imported from ../../utils/linearRegression (LinearRegressionForecastingModel)
 
 // =================== COMPONENTS ===================
 
 // Sidebar Component (Distributor version)
-const Sidebar = () => {
+const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
   const navigate = useNavigate();
   const location = window.location.pathname;
   
@@ -455,26 +343,47 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-blue-900 rounded-lg">
-            <Store className="w-6 h-6 text-white" />
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-3 bg-blue-900 rounded-lg">
+              <Store className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
+              <p className="text-xs text-blue-700">Distributor</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
-            <p className="text-xs text-blue-700">Distributor</p>
-          </div>
+          <button
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </div>
-      
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.id)}
+        
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  handleNavigation(item.id);
+                  onClose();
+                }}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg",
                 activeItem === item.id
@@ -506,7 +415,8 @@ const Sidebar = () => {
           Logout
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
 
@@ -539,7 +449,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
             onClick={() => setIsOpen(false)}
           />
           
-          <div className="absolute right-0 top-12 w-80 bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             <div className="p-4 border-b border-gray-200">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-600 to-teal-600 flex items-center justify-center text-white font-bold">
@@ -592,10 +502,11 @@ const ProfileDropdown = ({ userData, onLogout }) => {
 const DistributorAIForecastingModule = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [historicalData, setHistoricalData] = useState([]);
   const [csvData] = useState(DISTRIBUTOR_CSV_DATA);
   const [predictions, setPredictions] = useState([]);
-  const [model] = useState(new DistributorForecastingModel());
+  const [model] = useState(() => new LinearRegressionForecastingModel());
   const [forecastPeriods, setForecastPeriods] = useState(6);
   const [confidenceLevel, setConfidenceLevel] = useState(0.95);
   const [activeTab, setActiveTab] = useState('overview');
@@ -626,10 +537,20 @@ const DistributorAIForecastingModule = () => {
 
   const modelRef = useRef(model);
   const historicalDataRef = useRef(historicalData);
+  const autoRetrainRef = useRef(autoRetrain);
+  const forecastPeriodsRef = useRef(forecastPeriods);
 
   useEffect(() => {
     historicalDataRef.current = historicalData;
   }, [historicalData]);
+
+  useEffect(() => {
+    autoRetrainRef.current = autoRetrain;
+  }, [autoRetrain]);
+
+  useEffect(() => {
+    forecastPeriodsRef.current = forecastPeriods;
+  }, [forecastPeriods]);
 
   useEffect(() => {
     const loadUserData = () => {
@@ -683,10 +604,9 @@ const DistributorAIForecastingModule = () => {
       
       const user = getUserData();
       if (user?.id) {
-        socketInstance.emit('join-distributor', { 
-          distributorId: user.id.toString(),
-          type: 'distributor',
-          module: 'ai-forecasting'
+        socketInstance.emit('joinRoom', {
+          userId: user.id.toString(),
+          role: 'distributor'
         });
       }
     });
@@ -704,7 +624,8 @@ const DistributorAIForecastingModule = () => {
     socketInstance.on('new_order_confirmation', (orderData) => {
       console.log('📊 Distributor AI: New order confirmed:', orderData);
       
-      const demand = orderData.items?.reduce((sum, item) => sum + (item.quantity_kg || 0), 0) || 0;
+      const demand = orderData.items?.reduce((sum, item) => sum + (item.quantity_kg || 0), 0) ||
+        Math.round((parseFloat(orderData?.total_amount) || 2500) / 28.5);
       
       setRealTimeUpdates(prev => [{
         id: Date.now(),
@@ -715,6 +636,26 @@ const DistributorAIForecastingModule = () => {
         value: orderData.total_amount,
         message: `New order #${orderData.order_id} placed: ${demand}kg for $${orderData.total_amount}`
       }, ...prev.slice(0, 9)]);
+
+      if (historicalDataRef.current.length > 0 && demand > 0) {
+        const updated = historicalDataRef.current.map((item, idx) =>
+          idx === historicalDataRef.current.length - 1
+            ? {
+                ...item,
+                demand: item.demand + demand,
+                revenue: item.revenue + Math.round(demand * 28.5),
+                orderCount: (item.orderCount || 0) + 1
+              }
+            : item
+        );
+        setHistoricalData(updated);
+        if (autoRetrainRef.current) {
+          trainAndPredict(updated, forecastPeriodsRef.current);
+        } else {
+          modelRef.current.addDataPoint(updated.length, demand);
+          setModelStatus(modelRef.current.getStatus());
+        }
+      }
     });
 
     socketInstance.on('order_update', (updateData) => {
@@ -741,34 +682,44 @@ const DistributorAIForecastingModule = () => {
       setError('No historical data available');
       return;
     }
-    
-    const X = data.map((_, i) => i + 1);
+
+    const startMonthOffset = (data[0].month || 1) - 1;
+    const X = data.map((_, i) => i + 1 + startMonthOffset);
     const y = data.map(d => d.demand);
-    
+
     try {
       modelRef.current.trainWithSeasonality(X, y);
-      
+      setError(null);
+
       const status = modelRef.current.getStatus();
       setModelStatus(status);
-      
-      const futureX = Array.from({ length: periods }, (_, i) => X.length + i + 1);
+      setSeasonalInsights(modelRef.current.getSeasonalInsights());
+
+      const lastX = X[X.length - 1];
+      const futureX = Array.from({ length: periods }, (_, i) => lastX + i + 1);
       const futurePredictions = modelRef.current.predictWithConfidence(futureX, confidenceLevel);
-      
+
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-      
+      const lastMonth = data[data.length - 1].month || (new Date().getMonth() + 1);
+      const lastYear = data[data.length - 1].year || new Date().getFullYear();
+
       const predictionData = futurePredictions.map((pred, index) => {
-        const monthIndex = (currentMonth + index) % 12;
-        const year = currentYear + Math.floor((currentMonth + index) / 12);
-        const seasonalityFactor = modelRef.current.seasonalFactors[monthIndex];
-        const avgPrice = 28.50; // Average price per kg
+        const totalMonths = lastMonth + index;
+        const monthIndex = totalMonths % 12;
+        const year = lastYear + Math.floor(totalMonths / 12);
+        const seasonalityFactor = modelRef.current.seasonalFactors[monthIndex] || 1;
+        const avgPrice = 28.50;
         const profitMargin = profitMargins.average / 100;
-        
+        const prevPred = index > 0 ? futurePredictions[index - 1].prediction : 0;
+        const growthRate =
+          index === 0 || prevPred <= 0
+            ? 0
+            : (((pred.prediction - prevPred) / prevPred) * 100).toFixed(1);
+
         return {
           id: `pred-${index}`,
           month: monthNames[monthIndex],
-          year: year,
+          year,
           period: `${monthNames[monthIndex]} ${year}`,
           predictedDemand: pred.prediction,
           lowerBound: pred.lowerBound,
@@ -776,16 +727,14 @@ const DistributorAIForecastingModule = () => {
           confidence: pred.confidence,
           expectedRevenue: Math.round(pred.prediction * avgPrice),
           expectedProfit: Math.round(pred.prediction * avgPrice * profitMargin),
-          growthRate: index === 0 ? 0 : 
-            ((pred.prediction - futurePredictions[index-1].prediction) / futurePredictions[index-1].prediction * 100).toFixed(1),
+          growthRate,
           seasonalityFactor: seasonalityFactor.toFixed(2),
           seasonalMultiplier: seasonalityFactor > 1.1 ? 'High' : seasonalityFactor < 0.9 ? 'Low' : 'Normal'
         };
       });
-      
+
       setPredictions(predictionData);
       setLastUpdate(new Date());
-      
     } catch (error) {
       console.error('Error training model:', error);
       setError('Failed to train prediction model');
@@ -796,7 +745,8 @@ const DistributorAIForecastingModule = () => {
     setLoading(true);
     try {
       console.log('🔄 Manual retraining triggered');
-      
+      modelRef.current.incrementalRetrain();
+
       if (historicalDataRef.current.length === 0) {
         const newData = processDistributorData(csvData);
         setHistoricalData(newData);
@@ -804,7 +754,7 @@ const DistributorAIForecastingModule = () => {
       } else {
         trainAndPredict(historicalDataRef.current, forecastPeriods);
       }
-      
+
       setRealTimeUpdates(prev => [{
         id: Date.now(),
         type: 'model_retrained',
@@ -812,7 +762,6 @@ const DistributorAIForecastingModule = () => {
         message: 'AI model retrained with latest order data',
         icon: 'Cpu'
       }, ...prev.slice(0, 9)]);
-      
     } catch (error) {
       console.error('Error retraining:', error);
       setError('Failed to retrain model');
@@ -822,42 +771,29 @@ const DistributorAIForecastingModule = () => {
   }, [forecastPeriods, csvData, trainAndPredict]);
 
   useEffect(() => {
-    const initializeData = async () => {
-      setLoading(true);
-      try {
-        if (historicalData.length === 0) {
-          const data = processDistributorData(csvData);
-          setHistoricalData(data);
-          trainAndPredict(data, forecastPeriods);
-        } else {
-          trainAndPredict(historicalData, forecastPeriods);
-        }
-        
-        const interval = setInterval(async () => {
-          if (autoRetrain && historicalDataRef.current.length > 0) {
-            console.log('🔄 Periodic model check...');
-            trainAndPredict(historicalDataRef.current, forecastPeriods);
-          }
-        }, 5 * 60 * 1000);
-        
-        return () => clearInterval(interval);
-        
-      } catch (error) {
-        console.error('Error initializing data:', error);
-        setError('Failed to load data.');
-      } finally {
-        setLoading(false);
+    try {
+      if (historicalDataRef.current.length === 0) {
+        const data = processDistributorData(csvData);
+        setHistoricalData(data);
+        trainAndPredict(data, forecastPeriods);
+      } else {
+        trainAndPredict(historicalDataRef.current, forecastPeriods);
       }
-    };
-    
-    initializeData();
-  }, [forecastPeriods, trainAndPredict, autoRetrain, csvData, historicalData]);
-
-  useEffect(() => {
-    if (modelRef.current.trained && historicalDataRef.current.length > 0) {
-      trainAndPredict(historicalDataRef.current, forecastPeriods);
+    } catch (error) {
+      console.error('Error initializing data:', error);
+      setError('Failed to load data.');
+    } finally {
+      setLoading(false);
     }
-  }, [forecastPeriods, trainAndPredict]);
+
+    const interval = setInterval(() => {
+      if (autoRetrain && historicalDataRef.current.length > 0) {
+        trainAndPredict(historicalDataRef.current, forecastPeriods);
+      }
+    }, 5 * 60 * 1000);
+
+    return () => clearInterval(interval);
+  }, [forecastPeriods, trainAndPredict, autoRetrain, csvData]);
 
   const handleLogout = () => {
     localStorage.removeItem('userData');
@@ -912,8 +848,8 @@ const DistributorAIForecastingModule = () => {
     totalPredictedDemand: Math.round(predictions.reduce((sum, p) => sum + p.predictedDemand, 0)),
     totalPredictedRevenue: Math.round(predictions.reduce((sum, p) => sum + p.expectedRevenue, 0)),
     totalPredictedProfit: Math.round(predictions.reduce((sum, p) => sum + (p.expectedProfit || 0), 0)),
-    averagePredictedGrowth: predictions.length > 1 ? 
-      ((predictions[predictions.length-1].predictedDemand - predictions[0].predictedDemand) / predictions[0].predictedDemand * 100 / (predictions.length-1)).toFixed(1) : 3.2,
+    averagePredictedGrowth: predictions.length > 1 && predictions[0].predictedDemand > 0 ? 
+      ((predictions[predictions.length-1].predictedDemand - predictions[0].predictedDemand) / predictions[0].predictedDemand * 100 / (predictions.length-1)).toFixed(1) : '0.0',
     totalCountries: geographicalInsights?.totalCountries || 6,
     topCountry: geographicalInsights?.topCountries[0]?.country || 'USA',
     topCountryRevenue: geographicalInsights?.topCountries[0]?.totalRevenue || 450000,
@@ -952,9 +888,9 @@ const DistributorAIForecastingModule = () => {
 
   if (loading) {
     return (
-      <div className="flex h-screen bg-white">
-        <Sidebar />
-        <div className="flex-1 overflow-auto bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen lg:h-screen bg-white">
+        <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+        <div className="flex-1 min-w-0 overflow-auto bg-gray-50 flex items-center justify-center">
           <div className="text-center">
             <div className="w-16 h-16 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="mt-4 text-gray-600">Training AI model...</p>
@@ -966,15 +902,23 @@ const DistributorAIForecastingModule = () => {
   }
 
   return (
-    <div className="flex h-screen bg-white">
-      <Sidebar />
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <div className="flex-1 overflow-auto bg-gray-50">
+      <div className="flex-1 min-w-0 overflow-auto bg-gray-50">
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-gray-900">AI Demand Forecasting</h1>
+        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm sticky top-0 z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-xl lg:text-2xl font-bold text-gray-900">AI Demand Forecasting</h1>
               <p className="text-gray-600 text-sm mt-1">
                 Real-time predictions for distributor operations
                 {lastUpdate && (
@@ -988,9 +932,10 @@ const DistributorAIForecastingModule = () => {
                   ⚠️ {error}
                 </div>
               )}
+              </div>
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
                 <span className="text-xs text-gray-500">
@@ -1330,7 +1275,7 @@ const DistributorAIForecastingModule = () => {
                   
                   <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <h5 className="font-medium text-gray-900 mb-2">Top Products by Country</h5>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                       <div className="text-gray-600">USA:</div>
                       <div className="font-medium">Salmon, Lobster, Shrimp</div>
                       <div className="text-gray-600">Japan:</div>
@@ -1374,7 +1319,7 @@ const DistributorAIForecastingModule = () => {
                   
                   <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-4 border border-green-200">
                     <h4 className="font-semibold text-gray-900 mb-3">Model Accuracy Metrics</h4>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="bg-white p-3 rounded-lg border border-gray-200">
                         <div className="text-xs text-gray-500">R² Score</div>
                         <div className="text-xl font-bold text-gray-900">{model.rSquared.toFixed(3)}</div>
@@ -1402,7 +1347,7 @@ const DistributorAIForecastingModule = () => {
                 <div className="space-y-4">
                   <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200">
                     <h4 className="font-semibold text-gray-900 mb-3">Seasonal Factors</h4>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {seasonalInsights.slice(0, 6).map((item, idx) => (
                         <div key={idx} className="bg-white p-2 rounded border border-gray-200 text-center">
                           <div className="text-xs font-medium text-gray-700">{item.month}</div>
@@ -1412,7 +1357,9 @@ const DistributorAIForecastingModule = () => {
                       ))}
                     </div>
                     <div className="mt-3 text-xs text-gray-600">
-                      Peak months: Dec (1.21x), Oct (1.18x), Sep (1.15x)
+                      {seasonalInsights.length > 0 && (
+                        <>Peak months: {[...seasonalInsights].sort((a, b) => parseFloat(b.factor) - parseFloat(a.factor)).slice(0, 3).map(s => `${s.month} (${s.factor}x)`).join(', ')}</>
+                      )}
                     </div>
                   </div>
                   
@@ -1466,31 +1413,37 @@ const DistributorAIForecastingModule = () => {
                 </select>
               </div>
               
-              <div className="h-64 flex items-end space-x-2 overflow-x-auto pb-4">
-                {historicalData.slice(-18).map((month, index) => {
-                  const maxDemand = Math.max(...historicalData.map(d => d.demand));
-                  const height = (month.demand / maxDemand) * 200;
-                  
-                  return (
-                    <div key={month.id} className="flex flex-col items-center min-w-[40px]">
-                      <div className="text-xs text-gray-600 mb-1">{month.period.split(' ')[0]}</div>
-                      <div 
-                        className="w-8 bg-gradient-to-t from-blue-500 to-blue-300 rounded-t-lg transition-all duration-300 hover:opacity-90 relative group"
-                        style={{ height: `${height}px` }}
-                      >
-                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10">
-                          {month.period}: {month.demand.toLocaleString()}kg
-                          <br />Revenue: {formatCurrency(month.revenue)}
-                          <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+              {(() => {
+                const displayedHistorical = timeframe === 'quarterly'
+                  ? aggregateQuarterly(historicalData)
+                  : historicalData.slice(-18);
+                const maxDemand = Math.max(1, ...displayedHistorical.map(d => d.demand));
+                return (
+                  <div className="h-64 flex items-end space-x-2 overflow-x-auto pb-4">
+                    {displayedHistorical.map((item) => {
+                      const height = (item.demand / maxDemand) * 200;
+                      return (
+                        <div key={item.id} className="flex flex-col items-center min-w-[40px]">
+                          <div className="text-xs text-gray-600 mb-1">{item.period.split(' ')[0]}</div>
+                          <div 
+                            className="w-8 bg-gradient-to-t from-blue-500 to-blue-300 rounded-t-lg transition-all duration-300 hover:opacity-90 relative group"
+                            style={{ height: `${height}px` }}
+                          >
+                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10">
+                              {item.period}: {item.demand.toLocaleString()}kg
+                              <br />Revenue: {formatCurrency(item.revenue)}
+                              <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+                            </div>
+                          </div>
+                          <div className="text-xs text-gray-700 mt-1 font-medium">
+                            {(item.demand / 1000).toFixed(1)}k
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-xs text-gray-700 mt-1 font-medium">
-                        {(month.demand / 1000).toFixed(1)}k
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
               
               <div className="mt-4 pt-4 border-t border-gray-200">
                 <div className="flex items-center justify-between text-sm">
@@ -1520,10 +1473,10 @@ const DistributorAIForecastingModule = () => {
               </div>
               
               <div className="h-64 flex items-end space-x-2 overflow-x-auto pb-4">
-                {predictions.map((prediction, index) => {
-                  const maxPrediction = Math.max(...predictions.map(p => p.predictedDemand));
+                {predictions.map((prediction) => {
+                  const maxPrediction = Math.max(1, ...predictions.map(p => p.upperBound || p.predictedDemand));
                   const height = (prediction.predictedDemand / maxPrediction) * 200;
-                  const confidenceHeight = ((prediction.upperBound - prediction.lowerBound) / maxPrediction) * 200;
+                  const confidenceHeight = Math.max(2, ((prediction.upperBound - prediction.lowerBound) / maxPrediction) * 200);
                   
                   return (
                     <div key={prediction.id} className="flex flex-col items-center min-w-[40px]">
@@ -1599,8 +1552,13 @@ const DistributorAIForecastingModule = () => {
                       <div>
                         <h4 className="font-medium text-gray-900">Peak Season Planning</h4>
                         <p className="text-sm text-gray-600 mt-1">
-                          Peak demand in {seasonalInsights.filter(s => parseFloat(s.factor) > 1.1).map(s => s.month).join(', ')}. 
-                          Prepare for {Math.round(Math.max(...seasonalInsights.map(s => parseFloat(s.factor))) * 100 - 100)}% higher volume.
+                          {(() => {
+                            const peakMonths = seasonalInsights.filter(s => parseFloat(s.factor) > 1.1).map(s => s.month);
+                            const maxFactor = seasonalInsights.length > 0 ? Math.max(...seasonalInsights.map(s => parseFloat(s.factor))) : 1;
+                            return peakMonths.length > 0
+                              ? `Peak demand in ${peakMonths.join(', ')}. Prepare for ${Math.round(maxFactor * 100 - 100)}% higher volume.`
+                              : 'Demand is steady across the year; maintain balanced stock levels.';
+                          })()}
                         </p>
                       </div>
                     </div>
@@ -1633,7 +1591,7 @@ const DistributorAIForecastingModule = () => {
                       <div>
                         <h4 className="font-medium text-gray-900">Forecast Uncertainty</h4>
                         <p className="text-sm text-gray-600 mt-1">
-                          {confidenceLevel * 100}% confidence interval width: {Math.round((predictions[predictions.length-1]?.upperBound - predictions[predictions.length-1]?.lowerBound) / 1000 * 100) / 100} tons by month {predictions.length}.
+                          {confidenceLevel * 100}% confidence interval width: {predictions.length > 0 ? Math.round((predictions[predictions.length-1].upperBound - predictions[predictions.length-1].lowerBound) / 1000 * 100) / 100 : 0} tons by month {predictions.length}.
                         </p>
                       </div>
                     </div>

@@ -37,7 +37,9 @@ import {
   Filter,
   SortAsc,
   RefreshCw,
-  Download
+  Download,
+  Menu,
+  X
 } from "lucide-react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import logo from '../../assets/logo.png';
@@ -489,7 +491,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
             onClick={() => setIsOpen(false)}
           />
           
-          <div className="absolute right-0 top-12 w-80 bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             <div className="p-4 border-b border-gray-200">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -632,7 +634,7 @@ const useCart = () => {
 };
 
 // Sidebar Component with White and Navy Blue Theme
-const Sidebar = () => {
+const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -692,26 +694,47 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-blue-900 rounded-lg">
-            <Fish className="w-6 h-6 text-white" />
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-3 bg-blue-900 rounded-lg">
+              <Fish className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
+              <p className="text-xs text-blue-700">Wholesaler</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
-            <p className="text-xs text-blue-700">Wholesaler</p>
-          </div>
+          <button
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.id)}
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  handleNavigation(item.id);
+                  onClose();
+                }}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg",
                 activeItem === item.id
@@ -745,7 +768,8 @@ const Sidebar = () => {
           Logout
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
 
@@ -828,7 +852,7 @@ const ProductDetailsModal = ({ product, onClose, onAddToCart }) => {
 
               <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                 <h3 className="text-gray-700 font-medium mb-3">Product Information</h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-gray-600 text-sm">Supplier</label>
                     <p className="text-gray-900">{product.company_name || "N/A"}</p>
@@ -869,7 +893,7 @@ const ProductDetailsModal = ({ product, onClose, onAddToCart }) => {
                   <Thermometer className="w-4 h-4" />
                   IoT Sensor Data
                 </h3>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="text-gray-600 text-sm">Temperature</label>
                     <p className={`text-lg font-medium ${
@@ -1448,7 +1472,7 @@ const OrderSummary = ({ onBack, onSubmit }) => {
             <h2 className="text-xl font-bold text-gray-900 mb-6">Order Information</h2>
             
             <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <div>
                   <label className="block text-gray-600 text-sm mb-2">Order ID</label>
                   <div className="bg-gray-100 text-gray-900 p-3 rounded-lg font-mono border border-gray-300">
@@ -1786,7 +1810,7 @@ const RealTimeNotifications = () => {
       </button>
 
       {showNotifications && (
-        <div className="absolute right-0 mt-2 w-96 bg-white border border-gray-300 rounded-lg shadow-xl z-50">
+        <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50">
           <div className="p-4 border-b border-gray-300 flex justify-between items-center">
             <div className="flex items-center gap-3">
               <h3 className="font-semibold text-gray-900">Notifications</h3>
@@ -1881,6 +1905,7 @@ const WholesalerSeafoodCatalog = () => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState("suppliers");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [showProductDetails, setShowProductDetails] = useState(false);
   const [filters, setFilters] = useState({
@@ -2085,27 +2110,36 @@ const WholesalerSeafoodCatalog = () => {
   ];
 
   return (
-    <div className="flex h-screen bg-white">
-      <Sidebar />
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <main className="flex-1 overflow-auto bg-gray-50">
-        <div className="p-8 min-h-full">
+      <main className="flex-1 min-w-0 overflow-auto bg-gray-50">
+        <div className="p-4 sm:p-6 lg:p-8 min-h-full">
           {/* Header */}
-          <div className="mb-8">
+          <div className="mb-6 sm:mb-8">
             {view === "suppliers" && (
               <>
-                <div className="flex justify-between items-center mb-6">
-                  <div>
-                    <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                      <Fish className="text-blue-900" />
-                      Seafood Supplier Directory
-                    </h1>
-                    <p className="text-gray-600 mt-1">
-                      Select a supplier to view and order fresh seafood
-                    </p>
+                <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setMobileMenuOpen(true)}
+                      className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200 bg-white"
+                      aria-label="Open menu"
+                    >
+                      <Menu className="w-5 h-5" />
+                    </button>
+                    <div>
+                      <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2 sm:gap-3">
+                        <Fish className="text-blue-900 shrink-0" />
+                        <span>Seafood Supplier Directory</span>
+                      </h1>
+                      <p className="text-xs sm:text-base text-gray-600 mt-1">
+                        Select a supplier to view and order fresh seafood
+                      </p>
+                    </div>
                   </div>
                   
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 sm:gap-4">
                     <RealTimeNotifications />
                     
                     <div className="flex items-center gap-2">
@@ -2150,24 +2184,33 @@ const WholesalerSeafoodCatalog = () => {
             )}
 
             {view === "products" && (
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    setSelectedSupplier(null);
-                    setProducts([]);
-                    setView("suppliers");
-                  }}
-                  className="flex items-center gap-2 text-blue-900 hover:text-blue-800"
-                >
-                  <ArrowLeft size={20} />
-                  Back to Suppliers
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <button
+                    onClick={() => setMobileMenuOpen(true)}
+                    className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200 bg-white"
+                    aria-label="Open menu"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedSupplier(null);
+                      setProducts([]);
+                      setView("suppliers");
+                    }}
+                    className="flex items-center gap-2 text-blue-900 hover:text-blue-800 text-sm sm:text-base"
+                  >
+                    <ArrowLeft size={20} />
+                    Back to Suppliers
+                  </button>
+                </div>
                 
                 <div>
-                  <h1 className="text-2xl font-bold text-gray-900">
+                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900">
                     {selectedSupplier?.businessName}'s Seafood Products
                   </h1>
-                  <p className="text-gray-600 text-sm">
+                  <p className="text-gray-600 text-xs sm:text-sm">
                     {filteredProducts.length} products available
                   </p>
                 </div>
@@ -2190,15 +2233,22 @@ const WholesalerSeafoodCatalog = () => {
             )}
 
             {view === "order-summary" && (
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                <button
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200 bg-white"
+                  aria-label="Open menu"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
                 <button
                   onClick={() => setView("products")}
-                  className="flex items-center gap-2 text-blue-900 hover:text-blue-800"
+                  className="flex items-center gap-2 text-blue-900 hover:text-blue-800 text-sm sm:text-base"
                 >
                   <ArrowLeft size={20} />
                   Back to Products
                 </button>
-                <h1 className="text-2xl font-bold text-gray-900">
+                <h1 className="text-lg sm:text-2xl font-bold text-gray-900">
                   Seafood Order Summary ({cart.length} items)
                 </h1>
               </div>

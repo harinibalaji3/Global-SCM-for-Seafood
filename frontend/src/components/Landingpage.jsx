@@ -6,6 +6,22 @@ import logo from "../assets/logo.png";
 import { useNavigate } from "react-router-dom";
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
+import {
+  ShieldCheck,
+  Thermometer,
+  Ship,
+  BrainCircuit,
+  Mail,
+  Phone,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle2,
+  Fish,
+  Warehouse,
+  Truck,
+  Store
+} from 'lucide-react';
 
 const FeaturesSection = () => {
   const [ref, inView] = useInView({
@@ -43,7 +59,7 @@ const FeaturesSection = () => {
   };
 
   return (
-    <section className="py-20 bg-white/50 backdrop-blur-sm border border-blue-300/30">
+    <section id="services" className="py-16 sm:py-20 bg-white/50 backdrop-blur-sm border border-blue-300/30 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-6">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -129,6 +145,345 @@ const FeaturesSection = () => {
             </p>
           </motion.div>
         </motion.div>
+      </div>
+    </section>
+  );
+};
+
+// About Us Section
+const AboutSection = () => {
+  const roles = [
+    {
+      icon: Fish,
+      title: "Suppliers",
+      description: "Log catch batches, monitor freshness sensors, and manage wholesale orders with full traceability.",
+      accent: "bg-blue-50 text-blue-600 border-blue-200"
+    },
+    {
+      icon: Warehouse,
+      title: "Wholesalers",
+      description: "Source verified inventory from coastal suppliers, track cold storage, and fulfill distributor demand.",
+      accent: "bg-teal-50 text-teal-600 border-teal-200"
+    },
+    {
+      icon: Truck,
+      title: "Distributors",
+      description: "Coordinate maritime and land logistics with live AIS vessel tracking and automated dispatch updates.",
+      accent: "bg-indigo-50 text-indigo-600 border-indigo-200"
+    },
+    {
+      icon: Store,
+      title: "Retailers",
+      description: "Receive quality-verified stock with shelf-life alerts and AI-powered demand forecasting.",
+      accent: "bg-emerald-50 text-emerald-600 border-emerald-200"
+    }
+  ];
+
+  const pillars = [
+    {
+      icon: Thermometer,
+      title: "Cold-Chain IoT Monitoring",
+      text: "Continuous tracking of temperature, humidity, and ammonia levels to guarantee 99.7% freshness across transit."
+    },
+    {
+      icon: Ship,
+      title: "Live AIS Maritime Tracking",
+      text: "Monitor vessel coordinates, speed, heading, and estimated arrival times across major shipping lanes."
+    },
+    {
+      icon: BrainCircuit,
+      title: "AI Demand Forecasting",
+      text: "Linear regression models analyze historical orders and seasonality so partners prevent overstock and spoilage."
+    },
+    {
+      icon: ShieldCheck,
+      title: "Verified B2B Ecosystem",
+      text: "Every business undergoes CIN/GSTIN document review and email OTP verification before trading."
+    }
+  ];
+
+  return (
+    <section id="about" className="py-16 sm:py-20 bg-gradient-to-b from-white to-blue-50/70 scroll-mt-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+          <span className="inline-block px-4 py-1.5 rounded-full bg-blue-100 text-blue-700 text-sm font-semibold mb-4">
+            About OceanFresh Chain
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">
+            Connecting Every Link of the Global Seafood Supply Chain
+          </h2>
+          <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
+            OceanFresh Chain is an end-to-end B2B seafood supply chain management platform built to eliminate spoilage,
+            improve transparency, and keep ocean harvests fresh from harbor to retail shelf.
+          </p>
+        </div>
+
+        {/* 4 Ecosystem Roles */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-14">
+          {roles.map((role) => {
+            const Icon = role.icon;
+            return (
+              <div
+                key={role.title}
+                className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-all"
+              >
+                <div className={`w-12 h-12 rounded-xl border flex items-center justify-center mb-4 ${role.accent}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-800 mb-2">{role.title}</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">{role.description}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Platform Capabilities */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-md p-6 sm:p-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <div>
+              <h3 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-4">
+                Built for Freshness, Traceability, and Speed
+              </h3>
+              <p className="text-gray-600 mb-6 leading-relaxed">
+                Seafood loses value within hours when cold-chain conditions slip. OceanFresh Chain unifies real-time
+                IoT sensor telemetry, Socket.IO order notifications, AIS vessel tracking, and Linear Regression forecasting
+                in one role-based workspace.
+              </p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
+                  <div className="text-2xl sm:text-3xl font-bold text-blue-700">4 Roles</div>
+                  <div className="text-xs sm:text-sm text-gray-600 mt-1">Unified B2B Workflow</div>
+                </div>
+                <div className="bg-teal-50 rounded-xl p-4 border border-teal-100">
+                  <div className="text-2xl sm:text-3xl font-bold text-teal-700">Real-Time</div>
+                  <div className="text-xs sm:text-sm text-gray-600 mt-1">Alerts & Live Tracking</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {pillars.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.title} className="p-4 rounded-xl bg-gray-50 border border-gray-200">
+                    <Icon className="w-6 h-6 text-blue-600 mb-3" />
+                    <h4 className="font-semibold text-gray-800 mb-1.5">{item.title}</h4>
+                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{item.text}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Contact Us Section
+const ContactSection = () => {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    role: "Supplier",
+    subject: "",
+    message: ""
+  });
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setSubmitted(true);
+    setFormData({
+      name: "",
+      email: "",
+      role: "Supplier",
+      subject: "",
+      message: ""
+    });
+  };
+
+  return (
+    <section id="contact" className="py-16 sm:py-20 bg-white scroll-mt-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+          <span className="inline-block px-4 py-1.5 rounded-full bg-teal-100 text-teal-700 text-sm font-semibold mb-4">
+            Contact Us
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">
+            Get in Touch with Our Team
+          </h2>
+          <p className="text-base sm:text-lg text-gray-600">
+            Have questions about onboarding your fleet, cold-chain integration, or B2B partnerships? Reach out and our
+            supply chain specialists will respond promptly.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          {/* Contact Details */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="bg-gradient-to-br from-blue-600 to-teal-600 text-white rounded-2xl p-6 sm:p-8 shadow-lg">
+              <h3 className="text-2xl font-bold mb-2">OceanFresh Support</h3>
+              <p className="text-blue-100 text-sm mb-8">
+                Dedicated assistance for suppliers, wholesalers, distributors, and retail partners.
+              </p>
+
+              <div className="space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs uppercase tracking-wider text-blue-100">Email</div>
+                    <a href="mailto:info@oceanfresh.com" className="font-semibold hover:underline">
+                      info@oceanfresh.com
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                    <Phone className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs uppercase tracking-wider text-blue-100">Phone</div>
+                    <a href="tel:+15551234567" className="font-semibold hover:underline">
+                      +1 (555) 123-4567
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs uppercase tracking-wider text-blue-100">Operations Hub</div>
+                    <p className="font-semibold">Harbor Logistics Center, Coastal Port District</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs uppercase tracking-wider text-blue-100">Support Hours</div>
+                    <p className="font-semibold">24/7 Cold-Chain Monitoring &amp; Dispatch Desk</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Contact Form */}
+          <div className="lg:col-span-3 bg-gray-50 rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm">
+            {submitted ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-10">
+                <div className="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center mb-4">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-800 mb-2">Message Received</h3>
+                <p className="text-gray-600 max-w-md mb-6">
+                  Thank you for contacting OceanFresh Chain. Our team will review your inquiry and follow up via email shortly.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSubmitted(false)}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors"
+                >
+                  Send Another Message
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Send Us a Message</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input
+                      type="text"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Your name"
+                      required
+                      className="w-full bg-white border border-gray-300 rounded-lg px-4 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="you@company.com"
+                      required
+                      className="w-full bg-white border border-gray-300 rounded-lg px-4 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Business Role</label>
+                    <select
+                      name="role"
+                      value={formData.role}
+                      onChange={handleChange}
+                      className="w-full bg-white border border-gray-300 rounded-lg px-4 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="Supplier">Supplier</option>
+                      <option value="Wholesaler">Wholesaler</option>
+                      <option value="Distributor">Distributor</option>
+                      <option value="Retailer">Retailer</option>
+                      <option value="Partner">Logistics / Technology Partner</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                    <input
+                      type="text"
+                      name="subject"
+                      value={formData.subject}
+                      onChange={handleChange}
+                      placeholder="How can we help?"
+                      required
+                      className="w-full bg-white border border-gray-300 rounded-lg px-4 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                  <textarea
+                    name="message"
+                    rows="4"
+                    value={formData.message}
+                    onChange={handleChange}
+                    placeholder="Tell us about your supply chain needs..."
+                    required
+                    className="w-full bg-white border border-gray-300 rounded-lg px-4 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors shadow-md"
+                >
+                  <Send className="w-4 h-4" />
+                  Send Message
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -440,20 +795,20 @@ const LandingPage = () => {
   }
 };
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-teal-100 text-gray-800">
+    <div className="min-h-screen overflow-x-hidden bg-gradient-to-br from-blue-50 to-teal-100 text-gray-800">
       {/* Use the Navbar component and pass toggleModal as prop */}
       <Navbar toggleModal={toggleModal} />
 
       {/* Hero Section with Ocean Background */}
-      <section className="relative min-h-screen flex items-center justify-center pt-16 bg-cover bg-center bg-no-repeat"
+      <section id="home" className="relative min-h-screen flex items-center justify-center pt-24 pb-12 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: `linear-gradient(rgba(100,100,100,0.1), rgba(255,255,255,0.2)), url(${bg})` }}
       >
-        <div className="text-center max-w-4xl mx-auto px-6">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 text-gray-800">
+        <div className="text-center max-w-4xl mx-auto px-4 sm:px-6">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 sm:mb-6 text-gray-800">
             <span className="text-teal-600">Ocean to Table, Perfection Preserved</span>
           </h1>
-          <p className="text-xl md:text-2xl text-gray-700 mb-8 leading-relaxed">
-            From pristine waters to your doorstep, maintaining nature's freshness<br />
+          <p className="text-base sm:text-xl md:text-2xl text-gray-700 mb-6 sm:mb-8 leading-relaxed">
+            From pristine waters to your doorstep, maintaining nature's freshness<br className="hidden sm:inline" />{" "}
             Experience seafood as nature intended
           </p>
           <button 
@@ -484,6 +839,12 @@ const LandingPage = () => {
       {/* Animated Features Section */}
       <FeaturesSection />
 
+      {/* About Us Section */}
+      <AboutSection />
+
+      {/* Contact Us Section */}
+      <ContactSection />
+
       {/* Footer */}
       <footer className="bg-gray-800 text-white">
         <div className="max-w-7xl mx-auto px-6 py-12">
@@ -506,10 +867,10 @@ const LandingPage = () => {
             <div>
               <h4 className="font-semibold mb-4">Services</h4>
               <ul className="space-y-2">
-                <li><a href="#supply-chain" className="text-gray-300 hover:text-white transition-colors">Seafood Supply Chain</a></li>
-                <li><a href="#B2B" className="text-gray-300 hover:text-white transition-colors">B2B Solutions</a></li>
-                <li><a href="#quality" className="text-gray-300 hover:text-white transition-colors">Quality Control</a></li>
-                <li><a href="#sustainability" className="text-gray-300 hover:text-white transition-colors">Sustainability</a></li>
+                <li><a href="#services" className="text-gray-300 hover:text-white transition-colors">Seafood Supply Chain</a></li>
+                <li><a href="#about" className="text-gray-300 hover:text-white transition-colors">B2B Solutions</a></li>
+                <li><a href="#services" className="text-gray-300 hover:text-white transition-colors">Quality Control</a></li>
+                <li><a href="#about" className="text-gray-300 hover:text-white transition-colors">Sustainability</a></li>
               </ul>
             </div>
             <div>
@@ -528,7 +889,7 @@ const LandingPage = () => {
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
           <div className={`bg-white rounded-xl border border-gray-200 max-w-md w-full max-h-[90vh] overflow-y-auto ${step === "verify" ? "max-w-4xl" : ""} shadow-2xl`}>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <button 
                 onClick={toggleModal}
                 className="ml-auto bg-gray-100 hover:bg-gray-200 text-gray-800 w-8 h-8 rounded-full flex items-center justify-center transition-colors float-right"
@@ -670,7 +1031,7 @@ const LandingPage = () => {
                   <h2 className="text-2xl font-bold text-gray-800 mb-6">Company Verification</h2>
                   <form onSubmit={handleVerify} className="space-y-6">
                     {/* Business Information */}
-                    <div className="bg-gray-50 p-6 rounded-lg border border-gray-300">
+                    <div className="bg-gray-50 p-4 sm:p-6 rounded-lg border border-gray-300">
                       <h3 className="text-lg font-semibold text-gray-800 mb-4">Business Information</h3>
                       <div className="space-y-4">
                         <input type="text" name="businessname" placeholder="Business Name" required className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
@@ -680,7 +1041,7 @@ const LandingPage = () => {
                     </div>
 
                     {/* Business Address */}
-                    <div className="bg-gray-50 p-6 rounded-lg border border-gray-300">
+                    <div className="bg-gray-50 p-4 sm:p-6 rounded-lg border border-gray-300">
                       <h3 className="text-lg font-semibold text-gray-800 mb-4">Business Address</h3>
                       <div className="space-y-4">
                         <textarea name="businessAddress" placeholder="Business Address" rows="3" required className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
@@ -696,7 +1057,7 @@ const LandingPage = () => {
                     </div>
 
                     {/* Document Upload */}
-                    <div className="bg-gray-50 p-6 rounded-lg border border-gray-300">
+                    <div className="bg-gray-50 p-4 sm:p-6 rounded-lg border border-gray-300">
                       <h3 className="text-lg font-semibold text-gray-800 mb-4">Document Upload</h3>
                       <div className="space-y-4">
                         <div>

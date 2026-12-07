@@ -14,7 +14,7 @@ import {
   Bell,
   ChevronDown,
   LayoutDashboard, FileText, LogOut, 
-  Fish, BrainCircuit, Boxes, Cog, Zap
+  Fish, BrainCircuit, Boxes, Cog, Zap, Menu
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -22,7 +22,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 const cn = (...classes) => classes.filter(Boolean).join(' ');
 
 // =================== SIDEBAR COMPONENT ===================
-const SidebarAIS = () => {
+const SidebarAIS = ({ isOpen = false, onClose = () => {} }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -76,26 +76,47 @@ const SidebarAIS = () => {
   };
 
   return (
-    <aside className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-blue-900 rounded-lg">
-            <Fish className="w-6 h-6 text-white" />
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-3 bg-blue-900 rounded-lg">
+              <Fish className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
+              <p className="text-xs text-blue-700">Supplier</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
-            <p className="text-xs text-blue-700">Supplier</p>
-          </div>
+          <button
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </div>
-      
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.id)}
+        
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  handleNavigation(item.id);
+                  onClose();
+                }}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg",
                 activeItem === item.id
@@ -127,7 +148,8 @@ const SidebarAIS = () => {
           Logout
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
 
@@ -145,12 +167,12 @@ const MapModal = ({ vessel, onClose, orderData }) => {
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden">
-        <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center justify-between">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="p-4 sm:p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Live Container Tracking Map</h2>
-              <p className="text-gray-600">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Live Container Tracking Map</h2>
+              <p className="text-xs sm:text-sm text-gray-600">
                 Container: {orderData?.container_id} • Order: {orderData?.order_id} • MMSI: {vessel?.mmsi}
               </p>
             </div>
@@ -163,9 +185,9 @@ const MapModal = ({ vessel, onClose, orderData }) => {
           </div>
         </div>
 
-        <div className="flex">
+        <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto">
           <div className="flex-1 relative">
-            <div className="h-[600px] bg-gradient-to-br from-blue-100 to-blue-50 relative overflow-hidden">
+            <div className="h-64 sm:h-96 lg:h-[600px] bg-gradient-to-br from-blue-100 to-blue-50 relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-300 opacity-50" />
               
               <div className="absolute inset-0 opacity-20">
@@ -226,7 +248,7 @@ const MapModal = ({ vessel, onClose, orderData }) => {
             </div>
           </div>
 
-          <div className="w-80 border-l border-gray-200 bg-gray-50 overflow-y-auto">
+          <div className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-gray-200 bg-gray-50 overflow-y-auto">
             <div className="p-6">
               <h3 className="text-lg font-bold text-gray-900 mb-4">Tracking Details</h3>
               
@@ -308,6 +330,7 @@ const TestAISTracker = ({
   const [vessels, setVessels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showMapModal, setShowMapModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedVessel, setSelectedVessel] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -418,9 +441,9 @@ const TestAISTracker = ({
 
   if (loading) {
     return (
-      <div className="flex h-screen bg-white">
-        <SidebarAIS />
-        <div className="flex-1 overflow-auto bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen lg:h-screen bg-white">
+        <SidebarAIS isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+        <div className="flex-1 min-w-0 overflow-auto bg-gray-50 flex items-center justify-center">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="mt-4 text-gray-600">Loading AIS tracking data...</p>
@@ -431,23 +454,32 @@ const TestAISTracker = ({
   }
 
   return (
-    <div className="flex h-screen bg-white">
-      <SidebarAIS />
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      <SidebarAIS isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <div className="flex-1 overflow-auto bg-gray-50">
+      <div className="flex-1 min-w-0 overflow-auto bg-gray-50">
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-gray-900">AIS Live Container Tracking</h1>
-              <p className="text-gray-600 text-sm mt-1">
-                {vessels.length > 0 
-                  ? `Tracking ${vessels.length} active shipments` 
-                  : 'No active shipments to track'}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">
-                Data from Order Management: {trackingData?.length || 0} orders
-              </p>
+        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm sticky top-0 z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-xl lg:text-2xl font-bold text-gray-900">AIS Live Container Tracking</h1>
+                <p className="text-gray-600 text-xs sm:text-sm mt-1">
+                  {vessels.length > 0 
+                    ? `Tracking ${vessels.length} active shipments` 
+                    : 'No active shipments to track'}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Data from Order Management: {trackingData?.length || 0} orders
+                </p>
+              </div>
             </div>
             
             <div className="flex items-center gap-4">

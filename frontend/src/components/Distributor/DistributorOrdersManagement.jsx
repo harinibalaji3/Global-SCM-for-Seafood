@@ -37,7 +37,8 @@ import {
   DollarSign,
   X,  
   AlertTriangle,
-  ShoppingBag 
+  ShoppingBag,
+  Menu
 } from "lucide-react";
 import io from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL } from '../../config/api';
@@ -114,7 +115,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 top-12 w-80 bg-white border border-gray-300 rounded-lg shadow-xl z-50">
+          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50">
             <div className="p-4 border-b border-gray-200">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-600 to-teal-600 flex items-center justify-center text-white font-bold">
@@ -146,7 +147,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
 };
 
 // Sidebar Component (keep as is)
-const Sidebar = () => {
+const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -188,26 +189,47 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-blue-900 rounded-lg">
-            <Fish className="w-6 h-6 text-white" />
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-3 bg-blue-900 rounded-lg">
+              <Fish className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
+              <p className="text-xs text-blue-700">Distributor</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
-            <p className="text-xs text-blue-700">Distributor</p>
-          </div>
+          <button
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </div>
-      
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.id)}
+        
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  handleNavigation(item.id);
+                  onClose();
+                }}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg",
                 activeItem === item.id
@@ -239,7 +261,8 @@ const Sidebar = () => {
           Logout
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
 
@@ -267,7 +290,7 @@ const NotificationToast = ({ notification, onClose, onView }) => {
 
   return (
     <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-right fade-in duration-300">
-      <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-4 w-80">
+      <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-4 w-80 max-w-[calc(100vw-2rem)]">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-200">
             {getIcon(notification.type)}
@@ -356,7 +379,7 @@ const NotificationsDropdown = ({ notifications, onClear, onMarkAsRead, onViewOrd
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-96 bg-white border border-gray-300 rounded-lg shadow-xl z-50">
+          <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50">
             <div className="p-4 border-b border-gray-300 flex justify-between items-center">
               <h3 className="font-semibold text-gray-900">Notifications</h3>
               <div className="flex gap-2">
@@ -419,6 +442,7 @@ const DistributorOrdersManagement = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [error, setError] = useState(null);
   const [socket, setSocket] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -757,9 +781,9 @@ const DistributorOrdersManagement = () => {
 
   if (loading) {
     return (
-      <div className="flex h-screen bg-white">
-        <Sidebar />
-        <div className="flex-1 overflow-auto bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen lg:h-screen bg-white">
+        <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+        <div className="flex-1 min-w-0 overflow-auto bg-gray-50 flex items-center justify-center">
           <div className="text-center">
             <div className="w-16 h-16 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="mt-4 text-gray-600">Loading your orders...</p>
@@ -770,24 +794,33 @@ const DistributorOrdersManagement = () => {
   }
 
   return (
-    <div className="flex h-screen bg-white">
-      <Sidebar />
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <div className="flex-1 overflow-auto bg-gray-50">
+      <div className="flex-1 min-w-0 overflow-auto bg-gray-50">
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-gray-900">My Orders</h1>
-              <p className="text-gray-600 text-sm mt-1">View all orders you've placed with wholesalers</p>
-              {error && (
-                <div className="mt-2 p-2 bg-red-100 text-red-700 rounded-lg text-sm">
-                  ⚠️ {error}
-                </div>
-              )}
+        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm sticky top-0 z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-xl lg:text-2xl font-bold text-gray-900">My Orders</h1>
+                <p className="text-gray-600 text-xs sm:text-sm mt-1">View all orders you've placed with wholesalers</p>
+                {error && (
+                  <div className="mt-2 p-2 bg-red-100 text-red-700 rounded-lg text-sm">
+                    ⚠️ {error}
+                  </div>
+                )}
+              </div>
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               {/* Socket Status Indicator */}
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>

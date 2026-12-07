@@ -61,12 +61,12 @@ const AdminLogin = () => {
     {/* Logo and Brand */}
     <div className="text-center mb-8">
   
-      <h1 className="text-3xl font-bold text-white">OceanFresh</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold text-white">OceanFresh</h1>
       <p className="text-blue-200 mt-2">Administrator Portal</p>
     </div>
 
     {/* Login Card */}
-    <div className="bg-white rounded-2xl shadow-2xl p-8">
+    <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8">
       <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-200">
         <Shield className="w-6 h-6 text-blue-900" />
         <h2 className="text-xl font-bold text-gray-800">Admin Login</h2>

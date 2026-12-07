@@ -42,6 +42,7 @@ function App() {
         {/* Supplier Routes */}
         <Route path="/supplier/dashboard" element={<SupplierDashboard />} />
         <Route path="/supplier/order" element={<OrdersManagement />} />
+        <Route path="/supplier/orders" element={<OrdersManagement />} />
         <Route path="/supplier/inventory" element={<InventoryManagement />} />
         <Route path="/supplier/logistics" element={<TestAISTracker />} />
         <Route path='/supplier/ai' element={<SupplierAIForecastingModule/>}/>

@@ -49,7 +49,8 @@ import {
   Anchor,
   Globe,
   Grid,
-  Columns
+  Columns,
+  Menu
 } from "lucide-react";
 import io from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL } from '../../config/api';
@@ -292,7 +293,7 @@ const MMSITrackingCard = ({ trackingData, onViewLiveMap }) => {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
           <div className="bg-gray-50 rounded-lg p-4">
             <div className="flex items-center space-x-2 mb-2">
               <TrendingUp className="w-4 h-4 text-green-600" />
@@ -436,13 +437,13 @@ const LiveMapModal = ({ trackingData, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Modal Header */}
-        <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center justify-between">
+        <div className="p-4 sm:p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Live Cargo Tracking Map</h2>
-              <p className="text-gray-600">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Live Cargo Tracking Map</h2>
+              <p className="text-xs sm:text-sm text-gray-600">
                 Container #{trackingData?.containerId} • MMSI: {trackingData?.mmsi}
               </p>
             </div>
@@ -456,10 +457,10 @@ const LiveMapModal = ({ trackingData, onClose }) => {
         </div>
 
         {/* Map Container */}
-        <div className="flex">
+        <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto">
           {/* Map View */}
           <div className="flex-1 relative">
-            <div className="h-[600px] bg-gradient-to-br from-blue-100 to-blue-50 relative overflow-hidden">
+            <div className="h-64 sm:h-96 lg:h-[600px] bg-gradient-to-br from-blue-100 to-blue-50 relative overflow-hidden">
               {/* Ocean Background */}
               <div className="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-300 opacity-50" />
               
@@ -578,7 +579,7 @@ const LiveMapModal = ({ trackingData, onClose }) => {
           </div>
 
           {/* Sidebar with Tracking Info */}
-          <div className="w-80 border-l border-gray-200 bg-gray-50 overflow-y-auto">
+          <div className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-gray-200 bg-gray-50 overflow-y-auto">
             <div className="p-6">
               <h3 className="text-lg font-bold text-gray-900 mb-4">Tracking Details</h3>
               
@@ -685,7 +686,7 @@ const LiveMapModal = ({ trackingData, onClose }) => {
               {/* Weather Info */}
               <div className="mt-6">
                 <h4 className="font-semibold text-gray-900 mb-3">Weather Conditions</h4>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-white rounded-lg p-3 text-center">
                     <div className="text-sm text-gray-600 mb-1">Wind</div>
                     <div className="font-bold text-gray-900">15.2 knots</div>
@@ -744,7 +745,7 @@ const NotificationToast = ({ notification, onClose, onView }) => {
 
   return (
     <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-right fade-in duration-300">
-      <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-4 w-80 transform transition-all duration-300 hover:scale-[1.02]">
+      <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-4 w-80 max-w-[calc(100vw-2rem)] transform transition-all duration-300 hover:scale-[1.02]">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-200">
             {getIcon(notification.type)}
@@ -962,7 +963,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
             onClick={() => setIsOpen(false)}
           />
           
-          <div className="absolute right-0 top-12 w-80 bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             <div className="p-4 border-b border-gray-200">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -1003,7 +1004,7 @@ const ProfileDropdown = ({ userData, onLogout }) => {
 };
 
 // Sidebar Component with White and Navy Blue Theme
-const Sidebar = () => {
+const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -1057,26 +1058,47 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center space-x-3">
-                  <div className="p-3 bg-blue-900 rounded-lg">
-                    <Fish className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
-                    <p className="text-xs text-blue-700">Supplier</p>
-                  </div>
-                </div>
-              </div>
-      
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.id)}
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 border-r border-gray-200 shadow-sm flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-3 bg-blue-900 rounded-lg">
+              <Fish className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-blue-900">OceanFresh</h1>
+              <p className="text-xs text-blue-700">Supplier</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  handleNavigation(item.id);
+                  onClose();
+                }}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200 group rounded-lg",
                 activeItem === item.id
@@ -1108,7 +1130,8 @@ const Sidebar = () => {
           Logout
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
 
@@ -1118,6 +1141,7 @@ const SupplierOrdersManagement = () => {
   
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [error, setError] = useState(null);
   const [socket, setSocket] = useState(null);
   const [trackingModalOrder, setTrackingModalOrder] = useState(null);
@@ -2094,24 +2118,33 @@ const TrackingSummaryView = () => {
   );
 };
   return (
-    <div className="flex h-screen bg-white">
-      <Sidebar />
+    <div className="flex min-h-screen lg:h-screen bg-white">
+      <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <div className="flex-1 overflow-auto bg-gray-50">
+      <div className="flex-1 min-w-0 overflow-auto bg-gray-50">
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Order Management</h1>
-              <p className="text-gray-600 text-sm mt-1">Manage incoming seafood orders & track shipments</p>
-              {error && (
-                <div className="mt-2 p-2 bg-red-100 text-red-700 rounded-lg text-sm">
-                  ⚠️ {error} (Showing demo data)
-                </div>
-              )}
+        <div className="bg-white border-b border-gray-200 p-4 lg:p-6 shadow-sm sticky top-0 z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 border border-gray-200"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Order Management</h1>
+                <p className="text-gray-600 text-sm mt-1">Manage incoming seafood orders & track shipments</p>
+                {error && (
+                  <div className="mt-2 p-2 bg-red-100 text-red-700 rounded-lg text-sm">
+                    ⚠️ {error} (Showing demo data)
+                  </div>
+                )}
+              </div>
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               {/* Socket Status Indicator */}
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
@@ -3124,7 +3157,7 @@ const NotificationsDropdown = ({ notifications, onClear, onMarkAsRead, onViewOrd
             onClick={() => setIsOpen(false)}
           />
           
-          <div className="absolute right-0 mt-2 w-96 bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+          <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded-lg shadow-xl z-50 animate-in fade-in slide-in-from-top-5 duration-200">
             <div className="p-4 border-b border-gray-300 flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <h3 className="font-semibold text-gray-900">Notifications</h3>
